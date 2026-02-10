@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Contrôle Robot MQTT</title>
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Courier New", monospace;
+  }
+
+  /* ===== VIDEO PLEIN ECRAN ===== */
+  .video-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .video-bg iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  /* ===== OVERLAY ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none; /* permet clic seulement sur boutons */
+  }
+
+  /* ===== D-PAD GAME BOY ===== */
+  .dpad {
+    position: absolute;
+    bottom: 60px;
+    left: 60px;
+    width: 180px;
+    height: 180px;
+    pointer-events: auto;
+  }
+
+  .dpad button {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: #0f380f;
+    border: none;
+    cursor: pointer;
+  }
+
+  .dpad button:active {
+    background: #306230;
+  }
+
+  .up    { top: 0; left: 60px; }
+  .down  { bottom: 0; left: 60px; }
+  .left  { left: 0; top: 60px; }
+  .right { right: 0; top: 60px; }
+
+  .center {
+    position: absolute;
+    top: 60px;
+    left: 60px;
+    width: 60px;
+    height: 60px;
+    background: #0f380f;
+  }
+
+  /* ===== BOUTONS A / B ===== */
+  .ab-buttons {
+    position: absolute;
+    bottom: 100px;
+    right: 80px;
+    pointer-events: auto;
+  }
+
+  .ab-buttons button {
+    width: 80px;
+    height: 80px;
+    margin: 0 20px;
+    border-radius: 50%;
+    border: none;
+    font-size: 20px;
+    font-weight: bold;
+    background: #0f380f;
+    color: #9bbc0f;
+    box-shadow: 6px 6px #306230;
+    cursor: pointer;
+  }
+
+  .ab-buttons button:active {
+    transform: translate(3px,3px);
+    box-shadow: 3px 3px #0f380f;
+    background: #306230;
+  }
+
+  /* ===== AFFICHAGE COMMANDE ===== */
+  #etat {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,56,15,0.8);
+    color: #9bbc0f;
+    padding: 10px 20px;
+    border: 4px solid #9bbc0f;
+    font-size: 18px;
+    pointer-events: none;
+  }
+
+</style>
+</head>
+
+<body>
+
+<!-- VIDEO FULLSCREEN -->
+<div class="video-bg">
+  <iframe 
+    src="https://vdo.ninja/?view=StiGroupe2&autoplay=1&buffer=0"
+    allow="autoplay; camera; microphone; fullscreen; picture-in-picture"
+    allowfullscreen>
+  </iframe>
+</div>
+
+<!-- OVERLAY CONTROLES -->
+<div class="overlay">
+
+  <div id="etat">Commande : 1</div>
+
+  <div class="dpad">
+    <button class="up"
+      onmousedown="send(6)" onmouseup="stop()"
+      ontouchstart="send(6)" ontouchend="stop()"></button>
+
+    <button class="down"
+      onmousedown="send(9)" onmouseup="stop()"
+      ontouchstart="send(9)" ontouchend="stop()"></button>
+
+    <button class="left"
+      onmousedown="send(8)" onmouseup="stop()"
+      ontouchstart="send(8)" ontouchend="stop()"></button>
+
+    <button class="right"
+      onmousedown="send(7)" onmouseup="stop()"
+      ontouchstart="send(7)" ontouchend="stop()"></button>
+
+    <div class="center"></div>
+  </div>
+
+  <div class="ab-buttons">
+    <button>A</button>
+    <button>B</button>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+  const broker = 'wss://shiftrio-cg.cloud.shiftr.io';
+  const topic = 'commande';
+
+  const options = {
+    username: 'shiftrio-cg',
+    password: 'motdepasse',
+    clean: true,
+    connectTimeout: 4000
+  };
+
+  const client = mqtt.connect(broker, options);
+
+  client.on('connect', () => {
+    stop();
+  });
+
+  function send(valeur) {
+    client.publish(topic, valeur.toString());
+    document.getElementById('etat').innerText = 'Commande : ' + valeur;
+  }
+
+  function stop() {
+    client.publish(topic, '1');
+    document.getElementById('etat').innerText = 'Commande : 1';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+
+    switch (e.key) {
+      case 'ArrowUp': send(6); break;
+      case 'ArrowLeft': send(8); break;
+      case 'ArrowRight': send(7); break;
+      case 'ArrowDown': send(9); break;
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      stop();
+    }
+  });
+</script>
+
+</body>
+</html>
